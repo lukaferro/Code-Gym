@@ -24,6 +24,7 @@ import { linkMdn } from './docs'
 import { TestoAi } from './TestoAi'
 import { Storico } from './Storico'
 import { GestioneMaterie } from './GestioneMaterie'
+import { eliminaChat, inviaChat, scaricaChat, ultimiMessaggi } from './chat'
 import { eliminaProfilo, estraiProfilo, inviaProfilo, scaricaProfilo } from './profili'
 
 const LIMITE_MS = 3000
@@ -85,6 +86,8 @@ function App() {
   const eserciziMateria = esercizi.filter((singolo) => singolo.materia === materiaScelta)
   // Con una materia senza esercizi questa è undefined: la pagina mostra un avviso.
   const esercizio: Esercizio | undefined = eserciziMateria[indice]
+  // Chiave della chat salvata: materia + esercizio (vuoto = materia senza esercizi).
+  const chiaveChat = `${materiaScelta}:${esercizio?.id ?? ''}`
   const [codice, setCodice] = useState(esercizio?.codiceIniziale ?? '')
   const [risultati, setRisultati] = useState<RisultatoTest[]>([])
   const [righeLog, setRigheLog] = useState<string[]>([])
@@ -137,10 +140,17 @@ function App() {
 
   // chat contestuale: la conversazione intera resta a schermo, così l'insegnante
   // ricorda cosa vi siete detti (all'IA ne mando solo gli ultimi messaggi).
+  // La chat è legata all'esercizio e si ritrova quando ci torni.
   const [tutorDomanda, setTutorDomanda] = useState('')
   const [messaggiTutor, setMessaggiTutor] = useState<Messaggio[]>([])
   const [tutorLoading, setTutorLoading] = useState(false)
   const [tutorErrore, setTutorErrore] = useState('')
+  const [problemaChat, setProblemaChat] = useState('')
+  // Chat già caricata/cancellata: evita di rileggerla a ogni cambio password.
+  const chatCaricataPer = useRef('')
+  // Chiave della chat che è a schermo ora: una risposta arrivata dopo un cambio
+  // di esercizio non deve finire nella chat sbagliata.
+  const chiaveChatCorrente = useRef('')
 
   // ultimo prompt mandato: serve al pulsante "Copia prompt"
   const [ultimoPrompt, setUltimoPrompt] = useState('')
@@ -155,6 +165,7 @@ function App() {
     setLezioni(0)
     setMessaggiTutor([])
     setTutorErrore('')
+    setProblemaChat('')
     setUltimoPrompt('')
     setCopiato(false)
     ultimaAzione.current = 0
@@ -181,6 +192,7 @@ function App() {
     setStatoTest('')
     setProfiloCopiato(false)
     azzeraAiuti()
+    chiaveChatCorrente.current = `${nuovaMateria}:${primo?.id ?? ''}`
   }
 
   // Ogni modifica alle materie si salva subito e non deve lasciare la pagina
@@ -203,7 +215,36 @@ function App() {
     setLogTroncato(false)
     setSalvataggio('')
     azzeraAiuti()
+    chiaveChatCorrente.current = `${materiaScelta}:${eserciziMateria[nuovoIndice].id}`
   }
+
+  // Riprende la chat dell'esercizio quando lo apri, o quando ricarichi la pagina.
+  useEffect(() => {
+    if (!password) return
+    const chiave = chiaveChat
+    const materia = materiaScelta
+    const esercizioId = esercizio?.id ?? ''
+    chiaveChatCorrente.current = chiave
+    // Già a schermo (o appena azzerata): non sovrascrivere la conversazione viva.
+    if (chatCaricataPer.current === chiave) return
+
+    let annullato = false
+    void (async () => {
+      try {
+        const messaggi = await scaricaChat(materia, esercizioId, password)
+        if (annullato) return
+        chatCaricataPer.current = chiave
+        setMessaggiTutor(messaggi)
+        setProblemaChat('')
+      } catch {
+        if (!annullato) setProblemaChat('Chat non caricata: controlla la password o la rete.')
+      }
+    })()
+
+    return () => {
+      annullato = true
+    }
+  }, [chiaveChat, materiaScelta, esercizio, password])
 
   // Un solo punto per parlare con l'IA: cambia il prompt, non il resto.
   // registra = false per le chiamate di servizio (es. suggerire argomenti):
@@ -435,6 +476,12 @@ function App() {
     const pulito = tutorDomanda.trim()
     if (!pulito || tutorLoading) return
 
+    // Fisso materia ed esercizio di adesso: se cambi mentre aspetto, la risposta
+    // che arriva non appartiene più a questa chat.
+    const materia = materiaCorrente.id
+    const esercizioId = esercizio?.id ?? ''
+    const chiaveInvio = `${materia}:${esercizioId}`
+
     const nuovi: Messaggio[] = [...messaggiTutor, { role: 'user', content: pulito }]
     setMessaggiTutor(nuovi)
     setTutorDomanda('')
@@ -450,14 +497,49 @@ function App() {
         // Solo gli ultimi 8: abbastanza per ricordare, senza far crescere i token.
         ...nuovi.slice(-8),
       ])
-      setMessaggiTutor([...nuovi, { role: 'assistant', content: risposta }])
+      if (chiaveChatCorrente.current !== chiaveInvio) return
+
+      const aggiornati: Messaggio[] = [...nuovi, { role: 'assistant', content: risposta }]
+      setMessaggiTutor(aggiornati)
+      void salvaChatEsercizio(materia, esercizioId, aggiornati)
     } catch (err) {
+      if (chiaveChatCorrente.current !== chiaveInvio) return
       // La domanda non è andata: la rimettiamo nella casella, pronta da reinviare.
       setMessaggiTutor(messaggiTutor)
       setTutorDomanda(pulito)
       setTutorErrore(err instanceof Error ? err.message : 'Errore sconosciuto')
     } finally {
       setTutorLoading(false)
+    }
+  }
+
+  // Salva senza bloccare la pagina: se fallisce lo dice una riga, non un blocco.
+  async function salvaChatEsercizio(
+    materia: string,
+    esercizioId: string,
+    messaggi: Messaggio[]
+  ): Promise<void> {
+    try {
+      await inviaChat({ materia, esercizioId, messaggi: ultimiMessaggi(messaggi) }, password)
+      setProblemaChat('')
+    } catch {
+      setProblemaChat('Chat non salvata: controlla la password o la rete.')
+    }
+  }
+
+  // Azzera cancella anche la riga nel database: la chat non ricompare al reload.
+  async function azzeraChat(): Promise<void> {
+    const materia = materiaCorrente.id
+    const esercizioId = esercizio?.id ?? ''
+    chatCaricataPer.current = `${materia}:${esercizioId}`
+    setMessaggiTutor([])
+    setTutorErrore('')
+
+    try {
+      await eliminaChat(materia, esercizioId, password)
+      setProblemaChat('')
+    } catch {
+      setProblemaChat('Chat non cancellata dal database: controlla la password o la rete.')
     }
   }
 
@@ -868,8 +950,8 @@ function App() {
         </h2>
         <p className="nota">
           {esercizio
-            ? "L'insegnante vede il tuo codice e i risultati dell'ultima Prova."
-            : 'Scegli una materia con esercizi per avere il contesto del codice.'}
+            ? "L'insegnante vede il tuo codice e i risultati dell'ultima Prova. La chat resta salvata con questo esercizio: la ritrovi quando ci torni."
+            : 'Scegli una materia con esercizi per avere il contesto del codice. La chat resta salvata con questa materia.'}
         </p>
         {messaggiTutor.length > 0 && (
           <div className="chat">
@@ -907,7 +989,7 @@ function App() {
           <div className="bottoni">
             <button
               className="link-bottone"
-              onClick={() => setMessaggiTutor([])}
+              onClick={() => void azzeraChat()}
               disabled={tutorLoading}
             >
               Azzera chat
@@ -915,6 +997,7 @@ function App() {
           </div>
         )}
         <p className="errore">{tutorErrore}</p>
+        {problemaChat && <p className="errore">{problemaChat}</p>}
       </section>
 
       <Storico password={password} />

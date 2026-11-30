@@ -1,5 +1,5 @@
 import type { Client } from '@libsql/client';
-import type { ProfiloTest, Tentativo } from '../src/tipi.ts';
+import type { ChatEsercizio, ProfiloTest, Tentativo } from '../src/tipi.ts';
 
 // Il tipo di client dipende dalla URL:
 // - libsql://... -> Turso via HTTP: funziona su Vercel, nessun binario nativo da caricare
@@ -64,6 +64,17 @@ export async function creaTabella(db: Client): Promise<void> {
             conversazione TEXT NOT NULL,
             profilo TEXT NOT NULL DEFAULT '',
             aggiornato TEXT NOT NULL
+        )
+    `);
+
+    // Chat del tutor: una conversazione per esercizio (esercizio_id vuoto = materia).
+    await db.execute(`
+        CREATE TABLE IF NOT EXISTS chat (
+            materia TEXT NOT NULL,
+            esercizio_id TEXT NOT NULL DEFAULT '',
+            messaggi TEXT NOT NULL,
+            aggiornato TEXT NOT NULL,
+            PRIMARY KEY (materia, esercizio_id)
         )
     `);
 }
@@ -153,6 +164,56 @@ export async function eliminaProfilo(db: Client, materia: string): Promise<numbe
     const risultato = await db.execute({
         sql: 'DELETE FROM profili WHERE materia = ?',
         args: [materia],
+    });
+    return Number(risultato.rowsAffected ?? 0);
+}
+
+// La chat si riscrive a ogni risposta: l'ultima versione vince.
+export async function salvaChat(db: Client, chat: ChatEsercizio): Promise<void> {
+    await db.execute({
+        sql: `INSERT INTO chat (materia, esercizio_id, messaggi, aggiornato)
+              VALUES (?, ?, ?, ?)
+              ON CONFLICT(materia, esercizio_id) DO UPDATE SET
+                messaggi = excluded.messaggi,
+                aggiornato = excluded.aggiornato`,
+        args: [
+            chat.materia,
+            chat.esercizioId,
+            JSON.stringify(chat.messaggi),
+            chat.aggiornato,
+        ],
+    });
+}
+
+export async function leggiChat(
+    db: Client,
+    materia: string,
+    esercizioId: string
+): Promise<ChatEsercizio | null> {
+    const risultato = await db.execute({
+        sql: 'SELECT materia, esercizio_id, messaggi, aggiornato FROM chat WHERE materia = ? AND esercizio_id = ?',
+        args: [materia, esercizioId],
+    });
+
+    const riga = risultato.rows[0];
+    if (!riga) return null;
+
+    return {
+        materia: String(riga.materia),
+        esercizioId: String(riga.esercizio_id),
+        messaggi: JSON.parse(String(riga.messaggi)) as ChatEsercizio['messaggi'],
+        aggiornato: String(riga.aggiornato),
+    };
+}
+
+export async function eliminaChat(
+    db: Client,
+    materia: string,
+    esercizioId: string
+): Promise<number> {
+    const risultato = await db.execute({
+        sql: 'DELETE FROM chat WHERE materia = ? AND esercizio_id = ?',
+        args: [materia, esercizioId],
     });
     return Number(risultato.rowsAffected ?? 0);
 }

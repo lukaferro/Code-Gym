@@ -109,18 +109,22 @@ Quando c'è, la **uso tutti i giorni per una settimana**, 20 minuti di esercizi 
 | Schermata di gestione materie | `src/GestioneMaterie.tsx` |
 | Salvataggio dei tentativi e backup | `src/tentativi.ts` (invio all'API) |
 | Test di livello salvato e profilo estratto | `src/profili.ts` |
+| Chat del tutor legata all'esercizio | `src/chat.ts` |
 | Prompt e logica dell'insegnante | `src/tutor.ts` |
 | Link ai docs MDN per categoria | `src/docs.ts` |
 | API con fallback tra provider | `api/ai.ts` |
 | API dei tentativi (GET backup, POST salvataggio) | `api/tentativi.ts` |
 | API del test di livello (GET, PUT, DELETE per materia) | `api/profilo.ts` |
+| API della chat del tutor (GET, PUT, DELETE per esercizio) | `api/chat.ts` |
 | Database Turso (client, tabelle, migrazioni) | `lib/db.ts` |
 | Esecuzione remota di codice (più avanti) | `api/run.ts` |
-| Script di prova locali | `scripts/prova-handler.ts`, `prova-tentativi.ts`, `prova-profili.ts`, `prova-materie.ts`, `prova-prompt.ts`, `prova-esercizi.ts`, `crea-tabelle.ts` |
+| Script di prova locali | `scripts/prova-handler.ts`, `prova-tentativi.ts`, `prova-profili.ts`, `prova-chat.ts`, `prova-materie.ts`, `prova-prompt.ts`, `prova-esercizi.ts`, `crea-tabelle.ts` |
 
 API: `POST /api/ai`, header `x-app-password`, body `{ "messages": [{ "role": "user", "content": "..." }] }`, risposta `{ "provider": "...", "text": "..." }`.
 
 Tabella `profili` (una riga per materia, l'ultimo test sostituisce il precedente): `materia` (chiave), `conversazione` (JSON dei messaggi), `profilo` (testo dopo `PROFILO:`), `aggiornato` (data decisa dal server).
+
+Tabella `chat` (una riga per esercizio, `esercizio_id` vuoto = chat della materia): `materia`, `esercizio_id`, `messaggi` (JSON, massimo 40), `aggiornato`.
 
 Variabili d'ambiente (nomi, mai i valori): `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`, `APP_PASSWORD`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`. Stanno in `.env.local` e nelle impostazioni di Vercel.
 
@@ -152,7 +156,8 @@ Prossimi passi, in ordine:
 16. [x] Consegna che eredita la durata della Prova appena fatta, deduplica di Consegne ed errori, "Prossimo esercizio"
 17. [x] Console sempre visibile dopo una Prova, con pulsante di esempio `console.log`
 18. [x] Materie gestibili dall'app (`materieStore.ts` + `GestioneMaterie.tsx`): aggiungere, rinominare, argomenti suggeriti dall'IA, nascondere senza perdere la cronologia
-19. [ ] **Versione 1 completa: usarla ogni giorno per una settimana**
+19. [x] Chat del tutor legata all'esercizio e salvata su Turso (`chat`, `api/chat.ts`): si ritrova quando torni sull'esercizio
+20. [ ] **Versione 1 completa: usarla ogni giorno per una settimana**
 
 ## Fasi
 
@@ -192,7 +197,7 @@ Pillole (massimo 1-2 al giorno), chat libera con le mie statistiche, comandi `/o
 
 ## Modello dati minimo
 
-`Materia` (id, nome, argomenti, eseguibile, nascosta), `Esercizio` (con `materia` e difficoltà `riscaldamento` | `facile` | `medio` | `difficile`), `Tentativo` (materia, esercizio, `tipo` prova/consegna, esito, tempo dall'ultimo tasto, `indizi`, `lezioni`, tag errore, data; ogni Prova e ogni Consegna crea una riga), `ProfiloTest` (una riga per materia con conversazione del test e profilo estratto), `StatArgomento`, `ProfiloStudente` (uno per materia), `Obiettivo`, `PianoSettimana`.
+`Materia` (id, nome, argomenti, eseguibile, nascosta), `Esercizio` (con `materia` e difficoltà `riscaldamento` | `facile` | `medio` | `difficile`), `Tentativo` (materia, esercizio, `tipo` prova/consegna, esito, tempo dall'ultimo tasto, `indizi`, `lezioni`, tag errore, data; ogni Prova e ogni Consegna crea una riga), `ProfiloTest` (una riga per materia con conversazione del test e profilo estratto), `ChatEsercizio` (una riga per esercizio con i messaggi del tutor), `StatArgomento`, `ProfiloStudente` (uno per materia), `Obiettivo`, `PianoSettimana`.
 
 ## Attenzioni
 
@@ -208,3 +213,5 @@ Pillole (massimo 1-2 al giorno), chat libera con le mie statistiche, comandi `/o
 - Il codice di C# e Java valutato dall'IA non è eseguito davvero: può sbagliare.
 - Gli endpoint dentro `api/` sono autosufficienti (tipi e `autorizza` copiati): Vercel non risolve i file condivisi fuori da `api/`. Se cambia un tipo in `src/tipi.ts`, va cambiato anche lì.
 - Il test di livello si salva a ogni risposta dell'insegnante: una risposta persa costa un'altra chiamata all'IA, non il test intero.
+- La chat del tutor è legata all'esercizio e si salva su Turso: contiene quello che scrivo io, quindi non ci incollo segreti o codice riservato.
+- Se cambi esercizio mentre l'insegnante sta rispondendo, la risposta viene scartata: meglio zero che messaggi nel posto sbagliato.

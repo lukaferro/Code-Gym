@@ -25,3 +25,12 @@ export type ProfiloTest = {
   profilo: string
   aggiornato: string
 }
+
+// La chat del tutor salvata: una conversazione per esercizio.
+// esercizioId vuoto = chat di una materia senza esercizi.
+export type ChatEsercizio = {
+  materia: string
+  esercizioId: string
+  messaggi: Messaggio[]
+  aggiornato: string
+}
