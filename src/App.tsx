@@ -67,10 +67,21 @@ const materiaIniziale = materieVisibiliIniziali.some((materia) => materia.id ===
   ? materiaSalvata
   : (materieVisibiliIniziali[0]?.id ?? 'javascript')
 
+// Obiettivo di Luca, salvato nel browser.
+const obiettivoSalvato =
+  typeof localStorage === 'undefined' ? '' : (localStorage.getItem('code-gym-obiettivo') ?? '')
+
 function App() {
   const scuro = useTemaScuro()
 
   const [password, setPassword] = useState(passwordSalvata)
+  const [obiettivo, setObiettivo] = useState(obiettivoSalvato)
+
+  function cambiaObiettivo(nuovo: string): void {
+    setObiettivo(nuovo)
+    if (nuovo) localStorage.setItem('code-gym-obiettivo', nuovo)
+    else localStorage.removeItem('code-gym-obiettivo')
+  }
 
   function cambiaPassword(nuova: string): void {
     setPassword(nuova)
@@ -741,6 +752,24 @@ function App() {
 
   return (
     <>
+      {/* Benvenuto e obiettivo */}
+      <section className="sezione benvenuto">
+        <h1>Ciao Luca</h1>
+        <div className="obiettivo-container">
+          <label htmlFor="obiettivo" className="nota">
+            Il mio obiettivo:
+          </label>
+          <input
+            id="obiettivo"
+            type="text"
+            value={obiettivo}
+            onChange={(e) => cambiaObiettivo(e.target.value)}
+            placeholder="es. imparare React, prepararmi per marzo..."
+            className="obiettivo-input"
+          />
+        </div>
+      </section>
+
       <section className="sezione">
         <input
           type="password"

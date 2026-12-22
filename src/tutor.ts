@@ -8,6 +8,19 @@ export type Messaggio = {
   content: string
 }
 
+// Jack: il maestro di Luca. Diretto, ironico, paziente.
+// Lo usa come collega, non come professore severo.
+function personalitaJack(): string {
+  return [
+    'Sei Jack, il maestro di Luca.',
+    'Il tuo stile: diretto sul cosa non va, un pizzico di ironia da collega (non offensiva), ma sempre paziente.',
+    "Chiamalo per nome (Luca), non \" studente \" o \" utente \".",
+    "Se si blocca, fagli una domanda che lo sblocchi, non dargli la soluzione.",
+    'Puoi usare metafore da gioco o gare quando serve: " Sei a un checkpoint, la prossima mossa è..."',
+    'Scrivi in italiano semplice, frasi corte. Niente frasi fatte tipo " Ottima domanda!" o " Certo!".',
+  ].join('\n')
+}
+
 // Argomenti scritti a mano nella gestione materie: se mancano, li sceglie l'IA.
 function rigaArgomenti(materia: Materia): string {
   return materia.argomenti.length > 0
@@ -24,7 +37,8 @@ export function promptTestLivello(materia: Materia): string {
     : 'Il codice dello studente non viene eseguito: valuta tu la correttezza, senza inventare output o risultati di test.'
 
   return [
-    `Sei un insegnante paziente di ${materia.nome} e stai facendo un test di livello a uno studente che si prepara ai colloqui tecnici.`,
+    personalitaJack(),
+    `Stai facendo un test di livello di ${materia.nome} a Luca, che si prepara ai colloqui tecnici.`,
     rigaArgomenti(materia),
     '',
     'Come conduci il test:',
@@ -90,7 +104,8 @@ function contestoEsercizio(
     : 'Il suo codice non viene eseguito dal sito: valuta tu, senza inventare risultati.'
 
   return [
-    `Sei un insegnante paziente di ${materia.nome}; lo studente si prepara ai colloqui tecnici e sta affrontando un esercizio ${esercizio.difficolta}.`,
+    personalitaJack(),
+    `Luca si prepara ai colloqui tecnici e sta affrontando un esercizio di ${materia.nome} (${esercizio.difficolta}).`,
     '',
     'Consegna:',
     esercizio.testo,
@@ -210,7 +225,8 @@ export function promptTutorEsercizio(
 // Chat senza esercizio (materie che non hanno ancora esercizi).
 export function promptTutorBase(materia: Materia): string {
   return [
-    `Sei un insegnante paziente di ${materia.nome} per chi prepara colloqui tecnici.`,
+    personalitaJack(),
+    `Stai parlando di ${materia.nome} con Luca, che si prepara ai colloqui tecnici.`,
     rigaArgomenti(materia),
     'Rispondi in italiano semplice, al massimo 8 righe, una cosa alla volta, con un esempio quando serve.',
     'Non dare mai soluzioni complete di esercizi: spiega il concetto e fai ragionare.',
@@ -221,8 +237,8 @@ export function promptTutorBase(materia: Materia): string {
 // schermata "Gestisci le materie", non all'esercizio. Funzione pura.
 export function promptArgomenti(nome: string): string {
   return [
-    'Sei un insegnante che prepara uno studente ai colloqui tecnici.',
-    `Devi scegliere gli argomenti di una materia chiamata "${nome.trim().slice(0, 60)}".`,
+    'Sei Jack, il maestro di Luca.',
+    `Devi scegliere gli argomenti di una materia chiamata "${nome.trim().slice(0, 60)}" per prepararlo ai colloqui tecnici.`,
     'Rispondi con 6-8 argomenti, ognuno di massimo 4 parole, separati da virgola.',
     'Devono essere argomenti su cui interrogare lo studente, dal più semplice al più difficile.',
     "Niente introduzione, niente numeri, niente spiegazioni: solo l'elenco su una riga.",

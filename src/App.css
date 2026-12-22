@@ -42,6 +42,24 @@
   font-size: 14px;
 }
 
+/* Benvenuto e obiettivo */
+.benvenuto h1 {
+  margin: 0;
+  font-size: 28px;
+  color: var(--text-h);
+}
+
+.obiettivo-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.obiettivo-input {
+  width: 100%;
+  max-width: 500px;
+}
+
 /* Il testo dell'IA arriva in markdown: qui blocchi e codice hanno un aspetto vero. */
 .testo-ai {
   display: flex;
