@@ -23,11 +23,27 @@
   cursor: pointer;
   background: var(--accent-bg);
   border-color: var(--accent-border);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.sezione button:hover:not(:disabled) {
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.6), 0 0 30px rgba(0, 229, 255, 0.4);
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.sezione button:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.5);
 }
 
 .sezione button:disabled {
-  opacity: 0.6;
+  opacity: 0.4;
   cursor: default;
+  box-shadow: none;
 }
 
 .sezione textarea {
@@ -43,10 +59,26 @@
 }
 
 /* Benvenuto e obiettivo */
+.benvenuto {
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.05) 0%, rgba(224, 64, 251, 0.05) 100%);
+  border-bottom: 2px solid var(--accent);
+}
+
 .benvenuto h1 {
   margin: 0;
-  font-size: 28px;
-  color: var(--text-h);
+  font-size: 32px;
+  color: var(--accent);
+  text-shadow: 0 0 15px var(--accent), 0 0 25px var(--accent);
+  animation: neon-pulse 2s ease-in-out infinite alternate;
+}
+
+@keyframes neon-pulse {
+  from {
+    text-shadow: 0 0 10px var(--accent), 0 0 20px var(--accent);
+  }
+  to {
+    text-shadow: 0 0 20px var(--accent), 0 0 30px var(--accent), 0 0 40px var(--accent);
+  }
 }
 
 .obiettivo-container {
@@ -58,6 +90,17 @@
 .obiettivo-input {
   width: 100%;
   max-width: 500px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  color: var(--text-h);
+  padding: 10px;
+  border-radius: 4px;
+}
+
+.obiettivo-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
 }
 
 /* Il testo dell'IA arriva in markdown: qui blocchi e codice hanno un aspetto vero. */

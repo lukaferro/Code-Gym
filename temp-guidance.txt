@@ -1,0 +1,10 @@
+﻿node.exe : npm notice run code-gym@0.0.0 npx
+In C:\nvm4w\nodejs\npx.ps1:16 car:5
++     & "$basedir/node$exe"  "$basedir/node_modules/npm/bin/npx-cli.js" ...
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run code-gym@0.0.0 npx:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run modern-web-guidance retrieve dark-mode,color,css --skill-version 2026_12_03-43a3eefc
+Output (34.3 KB, 652 lines) saved to C:\Users\LC108~1.FER\AppData\Local\Temp\mwg-guide-15312-1797942726294.md to prevent CLI stdout truncation.
+Read C:\Users\LC108~1.FER\AppData\Local\Temp\mwg-guide-15312-1797942726294.md in full using your file-reading tool (652 lines total)ÔÇödo not use cat or head.
