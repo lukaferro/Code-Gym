@@ -103,6 +103,36 @@
   box-shadow: 0 0 10px rgba(0, 229, 255, 0.4);
 }
 
+/* Esercizio generato dall'IA */
+.esercizio-generato {
+  background: var(--code-bg);
+  border: 2px solid var(--neon-magenta);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 12px 0;
+  box-shadow: 0 0 15px rgba(224, 64, 251, 0.3);
+}
+
+.esercizio-generato h3 {
+  margin: 0 0 8px 0;
+  color: var(--neon-magenta);
+  font-family: var(--heading);
+  font-size: 18px;
+}
+
+.esercizio-generato details {
+  margin: 12px 0;
+}
+
+.esercizio-generato summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.esercizio-generato ul {
+  margin-top: 8px;
+}
+
 /* Il testo dell'IA arriva in markdown: qui blocchi e codice hanno un aspetto vero. */
 .testo-ai {
   display: flex;

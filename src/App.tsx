@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+﻿import { useEffect, useRef, useState } from 'react'
 import './App.css'
 import { esercizi } from './esercizi'
 import type { Esercizio } from './esercizi'
@@ -26,11 +26,12 @@ import { Storico } from './Storico'
 import { GestioneMaterie } from './GestioneMaterie'
 import { eliminaChat, inviaChat, scaricaChat, ultimiMessaggi } from './chat'
 import { eliminaProfilo, estraiProfilo, inviaProfilo, scaricaProfilo } from './profili'
+import { promptGeneraEsercizio, estraiEsercizio } from './generaEsercizio'
 
 const LIMITE_MS = 3000
 
-// performance.now() è impuro (cambia a ogni chiamata) e il linter di React lo
-// vieta dentro il componente: qui è lecito, misura il tempo di un click.
+// performance.now() Ã¨ impuro (cambia a ogni chiamata) e il linter di React lo
+// vieta dentro il componente: qui Ã¨ lecito, misura il tempo di un click.
 function adesso(): number {
   return performance.now()
 }
@@ -62,7 +63,7 @@ const materiaSalvata =
   typeof localStorage === 'undefined'
     ? 'javascript'
     : (localStorage.getItem('code-gym-materia') ?? 'javascript')
-// Se quell'id non esiste più, si riparte dalla prima materia del menu.
+// Se quell'id non esiste piÃ¹, si riparte dalla prima materia del menu.
 const materiaIniziale = materieVisibiliIniziali.some((materia) => materia.id === materiaSalvata)
   ? materiaSalvata
   : (materieVisibiliIniziali[0]?.id ?? 'javascript')
@@ -95,7 +96,7 @@ function App() {
   const [materiaScelta, setMateriaScelta] = useState(materiaIniziale)
   const [indice, setIndice] = useState(0)
   const eserciziMateria = esercizi.filter((singolo) => singolo.materia === materiaScelta)
-  // Con una materia senza esercizi questa è undefined: la pagina mostra un avviso.
+  // Con una materia senza esercizi questa Ã¨ undefined: la pagina mostra un avviso.
   const esercizio: Esercizio | undefined = eserciziMateria[indice]
   // Chiave della chat salvata: materia + esercizio (vuoto = materia senza esercizi).
   const chiaveChat = `${materiaScelta}:${esercizio?.id ?? ''}`
@@ -107,10 +108,10 @@ function App() {
   const [salvataggio, setSalvataggio] = useState('')
 
   // Il tempo parte dal primo tasto premuto e si azzera a ogni esecuzione:
-  // così la somma delle durate è il tempo vero passato sull'esercizio.
+  // cosÃ¬ la somma delle durate Ã¨ il tempo vero passato sull'esercizio.
   const ultimaAzione = useRef(0)
   // Durata dell'ultima esecuzione: se la Consegna arriva subito dopo una Prova,
-  // il tempo del codice è quello, non zero.
+  // il tempo del codice Ã¨ quello, non zero.
   const ultimaDurata = useRef(0)
   // Chiavi degli ultimi invii: una Prova o una Consegna con lo stesso codice
   // non aggiungono informazione.
@@ -125,7 +126,7 @@ function App() {
   // '' = nessun test, 'carico' = lettura, 'salvo'/'salvato' = scrittura, 'errore' = non salvato
   const [statoTest, setStatoTest] = useState<'' | 'carico' | 'salvo' | 'salvato' | 'errore'>('')
   const [profiloCopiato, setProfiloCopiato] = useState(false)
-  // Materia del test già caricato: evita di rileggere e sovrascrivere a ogni cambio password.
+  // Materia del test giÃ  caricato: evita di rileggere e sovrascrivere a ogni cambio password.
   const profiloCaricatoPer = useRef('')
   const materiaCorrente =
     elencoMaterie.find((materia) => materia.id === materiaScelta) ??
@@ -142,30 +143,35 @@ function App() {
   const [aiutoLoading, setAiutoLoading] = useState(false)
   const [aiutoErrore, setAiutoErrore] = useState('')
 
-  // lezione: blocco a parte, resta a schermo ma si può chiudere
+  // lezione: blocco a parte, resta a schermo ma si puÃ² chiudere
   const [lezione, setLezione] = useState('')
   const [lezioneAperta, setLezioneAperta] = useState(true)
   const [lezioneLoading, setLezioneLoading] = useState(false)
   const [lezioneErrore, setLezioneErrore] = useState('')
   const [lezioni, setLezioni] = useState(0)
 
-  // chat contestuale: la conversazione intera resta a schermo, così l'insegnante
+  // chat contestuale: la conversazione intera resta a schermo, cosÃ¬ l'insegnante
   // ricorda cosa vi siete detti (all'IA ne mando solo gli ultimi messaggi).
-  // La chat è legata all'esercizio e si ritrova quando ci torni.
+  // La chat Ã¨ legata all'esercizio e si ritrova quando ci torni.
   const [tutorDomanda, setTutorDomanda] = useState('')
   const [messaggiTutor, setMessaggiTutor] = useState<Messaggio[]>([])
   const [tutorLoading, setTutorLoading] = useState(false)
   const [tutorErrore, setTutorErrore] = useState('')
   const [problemaChat, setProblemaChat] = useState('')
-  // Chat già caricata/cancellata: evita di rileggerla a ogni cambio password.
+  // Chat giÃ  caricata/cancellata: evita di rileggerla a ogni cambio password.
   const chatCaricataPer = useRef('')
-  // Chiave della chat che è a schermo ora: una risposta arrivata dopo un cambio
+  // Chiave della chat che Ã¨ a schermo ora: una risposta arrivata dopo un cambio
   // di esercizio non deve finire nella chat sbagliata.
   const chiaveChatCorrente = useRef('')
 
   // ultimo prompt mandato: serve al pulsante "Copia prompt"
   const [ultimoPrompt, setUltimoPrompt] = useState('')
   const [copiato, setCopiato] = useState(false)
+
+  // esercizi generati dall'IA
+  const [esercizioGenerato, setEsercizioGenerato] = useState<Esercizio | null>(null)
+  const [generandoEsercizio, setGenerandoEsercizio] = useState(false)
+  const [erroreGenerazione, setErroreGenerazione] = useState('')
 
   function azzeraAiuti(): void {
     setLivelloIndizi(0)
@@ -188,7 +194,7 @@ function App() {
   function cambiaMateria(nuovaMateria: string): void {
     setMateriaScelta(nuovaMateria)
     localStorage.setItem('code-gym-materia', nuovaMateria)
-    // L'indice è una posizione nella lista della materia: riparte da zero.
+    // L'indice Ã¨ una posizione nella lista della materia: riparte da zero.
     setIndice(0)
     const primo = esercizi.find((singolo) => singolo.materia === nuovaMateria)
     setCodice(primo?.codiceIniziale ?? '')
@@ -236,7 +242,7 @@ function App() {
     const materia = materiaScelta
     const esercizioId = esercizio?.id ?? ''
     chiaveChatCorrente.current = chiave
-    // Già a schermo (o appena azzerata): non sovrascrivere la conversazione viva.
+    // GiÃ  a schermo (o appena azzerata): non sovrascrivere la conversazione viva.
     if (chatCaricataPer.current === chiave) return
 
     let annullato = false
@@ -276,7 +282,7 @@ function App() {
     const data: { text?: string } = await res.json()
     if (!data.text) throw new Error('Risposta vuota')
     if (registra) {
-      // Tenuto per "Copia prompt": è il testo esatto che ha ricevuto l'IA.
+      // Tenuto per "Copia prompt": Ã¨ il testo esatto che ha ricevuto l'IA.
       setUltimoPrompt(
         messaggi.map((messaggio) => `[${messaggio.role}]\n${messaggio.content}`).join('\n\n---\n\n')
       )
@@ -310,7 +316,7 @@ function App() {
     }
   }
 
-  // base esplicito: dopo "Inizia test" lo stato conversazione non è ancora aggiornato
+  // base esplicito: dopo "Inizia test" lo stato conversazione non Ã¨ ancora aggiornato
   async function inviaMessaggio(
     testo: string,
     base: Messaggio[] = conversazione
@@ -337,7 +343,7 @@ function App() {
       // Il test si salva a ogni risposta: chiudere la pagina non lo cancella.
       void salvaTest(materiaTest, aggiornata)
     } catch (err) {
-      // la conversazione resta com'era: si può riprovare senza perdere le risposte
+      // la conversazione resta com'era: si puÃ² riprovare senza perdere le risposte
       setChatErrore(err instanceof Error ? err.message : 'Errore sconosciuto')
     } finally {
       setChatLoading(false)
@@ -361,7 +367,7 @@ function App() {
   useEffect(() => {
     if (!password) return
     const materia = materiaScelta
-    // Già caricato (o appena azzerato): non sovrascrivere la conversazione viva.
+    // GiÃ  caricato (o appena azzerato): non sovrascrivere la conversazione viva.
     if (profiloCaricatoPer.current === materia) return
 
     let annullato = false
@@ -442,7 +448,7 @@ function App() {
     }
   }
 
-  // La lezione non ha livelli: si chiede finché serve e ognuna conta.
+  // La lezione non ha livelli: si chiede finchÃ© serve e ognuna conta.
   async function chiediLezione(): Promise<void> {
     if (!esercizio || lezioneLoading) return
     setLezioneLoading(true)
@@ -464,7 +470,7 @@ function App() {
     }
   }
 
-  // Guarda il codice vero e i risultati veri: è il "perché non funziona".
+  // Guarda il codice vero e i risultati veri: Ã¨ il "perchÃ© non funziona".
   async function chiediCosaNonVa(): Promise<void> {
     if (!esercizio || aiutoLoading) return
     setAiutoLoading(true)
@@ -483,12 +489,40 @@ function App() {
     }
   }
 
+  // Genera un esercizio nuovo con l'IA
+  async function generaEsercizio(): Promise<void> {
+    if (generandoEsercizio) return
+    setGenerandoEsercizio(true)
+    setErroreGenerazione('')
+    setEsercizioGenerato(null)
+
+    try {
+      const risposta = await chiamaAi(
+        promptGeneraEsercizio(materiaCorrente, 'facile', []),
+        'Genera un esercizio nuovo.'
+      )
+      const esercizio = estraiEsercizio(risposta)
+      if (!esercizio) {
+        setErroreGenerazione('L\'IA non ha restituito un esercizio valido.')
+        return
+      }
+      // Imposta la materia e la difficoltà
+      esercizio.materia = materiaCorrente.id
+      esercizio.difficolta = 'facile'
+      setEsercizioGenerato(esercizio)
+    } catch (err) {
+      setErroreGenerazione(err instanceof Error ? err.message : 'Errore sconosciuto')
+    } finally {
+      setGenerandoEsercizio(false)
+    }
+  }
+
   async function chiediTutor(): Promise<void> {
     const pulito = tutorDomanda.trim()
     if (!pulito || tutorLoading) return
 
     // Fisso materia ed esercizio di adesso: se cambi mentre aspetto, la risposta
-    // che arriva non appartiene più a questa chat.
+    // che arriva non appartiene piÃ¹ a questa chat.
     const materia = materiaCorrente.id
     const esercizioId = esercizio?.id ?? ''
     const chiaveInvio = `${materia}:${esercizioId}`
@@ -515,7 +549,7 @@ function App() {
       void salvaChatEsercizio(materia, esercizioId, aggiornati)
     } catch (err) {
       if (chiaveChatCorrente.current !== chiaveInvio) return
-      // La domanda non è andata: la rimettiamo nella casella, pronta da reinviare.
+      // La domanda non Ã¨ andata: la rimettiamo nella casella, pronta da reinviare.
       setMessaggiTutor(messaggiTutor)
       setTutorDomanda(pulito)
       setTutorErrore(err instanceof Error ? err.message : 'Errore sconosciuto')
@@ -618,7 +652,7 @@ function App() {
         : `${codice.slice(0, graffa + 1)}\n  ${riga}${codice.slice(graffa + 1)}`
 
     setCodice(nuovo)
-    // Anche questa è un'azione sull'esercizio: il cronometro parte da qui.
+    // Anche questa Ã¨ un'azione sull'esercizio: il cronometro parte da qui.
     if (ultimaAzione.current === 0) ultimaAzione.current = adesso()
   }
 
@@ -634,7 +668,7 @@ function App() {
     const inizio = adesso()
     let durataMs =
       ultimaAzione.current === 0 ? 0 : Math.max(0, Math.round(inizio - ultimaAzione.current))
-    // Consegna subito dopo una Prova, senza tasti nuovi: il tempo è quello del
+    // Consegna subito dopo una Prova, senza tasti nuovi: il tempo Ã¨ quello del
     // codice appena eseguito, non zero.
     if (durataMs === 0 && deveSalvare) durataMs = ultimaDurata.current
     ultimaAzione.current = 0
@@ -731,7 +765,7 @@ function App() {
       await inviaTentativo(tentativo, password)
       if (tipo === 'consegna') setSalvataggio('ok')
     } catch (err) {
-      // Una prova è dato di sottofondo: non riempiamo la pagina di errori.
+      // Una prova Ã¨ dato di sottofondo: non riempiamo la pagina di errori.
       if (tipo === 'consegna') {
         setSalvataggio(err instanceof Error ? err.message : 'Salvataggio fallito')
       }
@@ -747,7 +781,7 @@ function App() {
       : ''
   const nomeMateria =
     elencoMaterie.find((materia) => materia.id === materiaScelta)?.nome ?? materiaScelta
-  // Estratto a ogni disegno dalla conversazione: nessuno stato in più da tenere allineato.
+  // Estratto a ogni disegno dalla conversazione: nessuno stato in piÃ¹ da tenere allineato.
   const profiloTest = estraiProfilo(conversazione)
 
   return (
@@ -795,9 +829,41 @@ function App() {
               ))}
             </select>
 
+            <div className="bottoni">
+              <button onClick={() => void generaEsercizio()} disabled={generandoEsercizio}>
+                {generandoEsercizio ? 'Genero...' : 'Genera esercizio nuovo'}
+              </button>
+            </div>
+
+            {erroreGenerazione && <p className="errore">{erroreGenerazione}</p>}
+
+            {esercizioGenerato && (
+              <div className="esercizio-generato">
+                <h3>{esercizioGenerato.titolo}</h3>
+                <p>{esercizioGenerato.testo}</p>
+                <details>
+                  <summary>Vedi i test ({esercizioGenerato.test.length} casi)</summary>
+                  <ul>
+                    {esercizioGenerato.test.map((test, i) => (
+                      <li key={i}>
+                        <code>
+                          {esercizioGenerato.nomeFunzione}({test.input.map(mostra).join(', ')})
+                        </code>{' '}
+                        → <code>{mostra(test.atteso)}</code>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+                <p className="nota">
+                  Copia questo esercizio in uno nuovo per provarlo, oppure usa "Copia prompt" per
+                  ask Gemini Pro.
+                </p>
+              </div>
+            )}
+
             <h2>{esercizio.titolo}</h2>
             <p>
-              Categoria: {esercizio.categoria} - Difficoltà: {esercizio.difficolta} -{' '}
+              Categoria: {esercizio.categoria} - DifficoltÃ : {esercizio.difficolta} -{' '}
               <a
                 className="link-docs"
                 href={linkMdn(esercizio.categoria)}
@@ -810,7 +876,7 @@ function App() {
             <p>{esercizio.testo}</p>
 
             <details className="test-esempi">
-              <summary>Cosa verrà provato ({esercizio.test.length} casi)</summary>
+              <summary>Cosa verrÃ  provato ({esercizio.test.length} casi)</summary>
               <ul>
                 {esercizio.test.map((test, posizione) => (
                   <li key={posizione}>
@@ -845,7 +911,7 @@ function App() {
             </div>
             <p className="nota">
               Prova salva una prova (non conta nelle statistiche). Consegna la salva come consegna,
-              anche se i test non passano: è quella che racconta come stai andando.
+              anche se i test non passano: Ã¨ quella che racconta come stai andando.
             </p>
 
             <div className="bottoni">
@@ -867,10 +933,10 @@ function App() {
               </button>
             </div>
             <p className="nota">
-              Indizi: {livelloIndizi} su 3 · Lezioni: {lezioni}
+              Indizi: {livelloIndizi} su 3 Â· Lezioni: {lezioni}
               {ultimoPrompt && (
                 <>
-                  {' · '}
+                  {' Â· '}
                   <button className="link-bottone" onClick={() => void copiaPrompt()}>
                     {copiato ? 'Prompt copiato' : 'Copia prompt per Gemini Pro'}
                   </button>
@@ -917,9 +983,9 @@ function App() {
                           <code>
                             {esercizio.nomeFunzione}({risultato.input.map(mostra).join(', ')})
                           </code>{' '}
-                          → ottenuto <code>{mostra(risultato.ottenuto)}</code>, atteso{' '}
+                          â†’ ottenuto <code>{mostra(risultato.ottenuto)}</code>, atteso{' '}
                           <code>{mostra(risultato.atteso)}</code>
-                          {risultato.errore && <span> · {risultato.errore}</span>}
+                          {risultato.errore && <span> Â· {risultato.errore}</span>}
                         </li>
                       ))}
                     </ul>
@@ -952,7 +1018,7 @@ function App() {
                 {salvataggio === 'ok'
                   ? 'Consegna salvata'
                   : salvataggio === 'ripetuta'
-                    ? 'Consegna già salvata (codice identico)'
+                    ? 'Consegna giÃ  salvata (codice identico)'
                     : `Salvataggio non riuscito: ${salvataggio}`}
               </p>
             )}
@@ -1008,7 +1074,7 @@ function App() {
           <textarea
             value={tutorDomanda}
             onChange={(e) => setTutorDomanda(e.target.value)}
-            placeholder="Es. perché il mio ciclo parte da 1?"
+            placeholder="Es. perchÃ© il mio ciclo parte da 1?"
           ></textarea>
           <button type="submit" disabled={tutorLoading || tutorDomanda.trim().length === 0}>
             {tutorLoading ? 'Attendo la risposta...' : 'Invia'}
@@ -1065,7 +1131,7 @@ function App() {
 
         {conversazione.length === 0 ? (
           <p className="nota">
-            L'insegnante farà 8-10 domande, una alla volta, e alla fine ti lascerà un profilo.
+            L'insegnante farÃ  8-10 domande, una alla volta, e alla fine ti lascerÃ  un profilo.
           </p>
         ) : (
           <div className="chat">
@@ -1114,7 +1180,7 @@ function App() {
         <h2>Backup dei tentativi</h2>
         <p className="nota">
           Esporta scarica tutti i tentativi in un file JSON. Importa rimanda al server le righe del
-          file: quelle già presenti vengono aggiunte di nuovo, con la data del giorno
+          file: quelle giÃ  presenti vengono aggiunte di nuovo, con la data del giorno
           dell'importazione (il file non riporta indietro l'orologio).
         </p>
         <div className="bottoni">
