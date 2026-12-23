@@ -128,7 +128,7 @@ function App() {
   // '' = nessun test, 'carico' = lettura, 'salvo'/'salvato' = scrittura, 'errore' = non salvato
   const [statoTest, setStatoTest] = useState<'' | 'carico' | 'salvo' | 'salvato' | 'errore'>('')
   const [profiloCopiato, setProfiloCopiato] = useState(false)
-  // Materia del test giÃ  caricato: evita di rileggere e sovrascrivere a ogni cambio password.
+  // Materia del test già caricato: evita di rileggere e sovrascrivere a ogni cambio password.
   const profiloCaricatoPer = useRef('')
   const materiaCorrente =
     elencoMaterie.find((materia) => materia.id === materiaScelta) ??
@@ -160,7 +160,7 @@ function App() {
   const [tutorLoading, setTutorLoading] = useState(false)
   const [tutorErrore, setTutorErrore] = useState('')
   const [problemaChat, setProblemaChat] = useState('')
-  // Chat giÃ  caricata/cancellata: evita di rileggerla a ogni cambio password.
+  // Chat già caricata/cancellata: evita di rileggerla a ogni cambio password.
   const chatCaricataPer = useRef('')
   // Chiave della chat che è a schermo ora: una risposta arrivata dopo un cambio
   // di esercizio non deve finire nella chat sbagliata.
@@ -844,7 +844,7 @@ function App() {
 
             <h2>{esercizio.titolo}</h2>
             <p>
-              Categoria: {esercizio.categoria} - DifficoltÃ : {esercizio.difficolta} -{' '}
+              Categoria: {esercizio.categoria} - Difficoltà: {esercizio.difficolta} -{' '}
               <a
                 className="link-docs"
                 href={linkMdn(esercizio.categoria)}
@@ -857,7 +857,7 @@ function App() {
             <p>{esercizio.testo}</p>
 
             <details className="test-esempi">
-              <summary>Cosa verrÃ  provato ({esercizio.test.length} casi)</summary>
+              <summary>Cosa verrà provato ({esercizio.test.length} casi)</summary>
               <ul>
                 {esercizio.test.map((test, posizione) => (
                   <li key={posizione}>
@@ -914,7 +914,7 @@ function App() {
               </button>
             </div>
             <p className="nota">
-              Indizi: {livelloIndizi} su 3 Â· Lezioni: {lezioni}
+              Indizi: {livelloIndizi} su 3 · Lezioni: {lezioni}
               {ultimoPrompt && (
                 <>
                   {' Â· '}
@@ -999,7 +999,7 @@ function App() {
                 {salvataggio === 'ok'
                   ? 'Consegna salvata'
                   : salvataggio === 'ripetuta'
-                    ? 'Consegna giÃ  salvata (codice identico)'
+                    ? 'Consegna già salvata (codice identico)'
                     : `Salvataggio non riuscito: ${salvataggio}`}
               </p>
             )}
@@ -1112,7 +1112,7 @@ function App() {
 
         {conversazione.length === 0 ? (
           <p className="nota">
-            L'insegnante farÃ  8-10 domande, una alla volta, e alla fine ti lascerÃ  un profilo.
+            L'insegnante farà 8-10 domande, una alla volta, e alla fine ti lascerà un profilo.
           </p>
         ) : (
           <div className="chat">
@@ -1163,7 +1163,7 @@ function App() {
         <h2>Backup dei tentativi</h2>
         <p className="nota">
           Esporta scarica tutti i tentativi in un file JSON. Importa rimanda al server le righe del
-          file: quelle giÃ  presenti vengono aggiunte di nuovo, con la data del giorno
+          file: quelle già presenti vengono aggiunte di nuovo, con la data del giorno
           dell'importazione (il file non riporta indietro l'orologio).
         </p>
         <div className="bottoni">
